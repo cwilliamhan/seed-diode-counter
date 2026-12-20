@@ -321,6 +321,33 @@
   details.more[open]>summary:after{content:" ▴"}
   details.more .more-body{padding:0 12px 14px;display:flex;flex-direction:column;gap:14px}
   .share-panel{margin:0}
+  /* running total across photos — first screen, right under the count */
+  .total-panel{background:var(--teal-soft);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+  .total-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-width:0}
+  .total-head .t-label{font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--teal)}
+  .total-head .t-shots{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin-top:2px}
+  .total-head .t-num{font-size:42px;font-weight:900;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .total-head .t-num small{font-size:17px;font-weight:700;color:var(--ink2)}
+  .total-eq{margin:10px 0 0;font-size:15px;font-weight:700;line-height:1.65;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .total-eq.empty{font-size:13px;font-weight:600;color:var(--ink2)}
+  .total-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  #addTotalBtn{flex:1 1 100%;justify-content:center;min-height:56px;font-size:17px;background:var(--teal);border-color:var(--teal);color:#fff}
+  #addTotalBtn:disabled{background:var(--surface);border-color:var(--line);color:var(--teal);opacity:1}
+  .total-btns .btn{flex:1;justify-content:center;white-space:nowrap}
+  #clearTotalBtn.confirm{background:var(--red);border-color:var(--red);color:#fff}
+  /* confirm → retake / add flow bar, pinned under the photo result */
+  .flow-bar{display:none;margin:0 12px 12px;background:var(--surface);border:1.5px solid var(--teal);border-radius:16px;padding:12px;box-shadow:var(--shadow);
+    position:sticky;bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:7}
+  .flow-bar.show{display:block}
+  .flow-bar p{margin:0 0 10px;font-size:15px;font-weight:700;line-height:1.55}
+  .flow-bar p b{color:var(--teal);font-variant-numeric:tabular-nums}
+  .flow-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .flow-btns .btn{flex:1;justify-content:center;min-height:56px;font-size:16.5px;white-space:nowrap}
+  #confirmBtn,#flowAddBtn,#nextCamBtn{background:var(--teal);border-color:var(--teal);color:#fff}
+  body.cam-open .flow-bar{display:none!important}
+  @keyframes nextPulse{0%,100%{box-shadow:0 0 0 0 rgba(20,112,92,.55)}50%{box-shadow:0 0 0 7px rgba(20,112,92,0)}}
+  .photo-actions .btn.next-pulse{animation:nextPulse .8s ease-in-out 3;border-color:var(--teal)}
+  @media (prefers-reduced-motion:reduce){.photo-actions .btn.next-pulse{animation:none;outline:3px solid var(--teal)}}
 </style>
 </head>
 <body>
@@ -341,10 +368,25 @@
         <div class="num"><span id="bigCount">0</span><small data-i18n="unit"> 개</small></div>
       </div>
       <div class="hero-side">
-        <div class="mini-stat"><b id="grandTotal">0개</b><span data-i18n="batchTotalLabel">묶음 합계</span></div>
+        <div class="mini-stat"><b id="grandTotal">0개</b><span data-i18n="batchTotalLabel">누적 합계</span></div>
         <div class="mini-stat"><b id="confidence">—</b><span data-i18n="uniformityLabel">크기 균일도</span></div>
       </div>
     </div>
+    <section class="total-panel" aria-label="누적 합계 / Running total">
+      <div class="total-head">
+        <div>
+          <span class="t-label" data-i18n="totalTitle">누적 합계</span>
+          <span class="t-shots" id="totalShots">촬영 0회</span>
+        </div>
+        <div class="t-num"><span id="totalBig">0</span><small data-i18n="unit"> 개</small></div>
+      </div>
+      <p class="total-eq empty" id="totalEq" data-i18n="totalEmpty">사진을 세고 개수를 확인한 뒤 “합산하기”를 누르면 촬영별로 여기에 쌓여요.</p>
+      <div class="total-btns">
+        <button class="btn" id="addTotalBtn" type="button" disabled><span data-i18n="addToTotal">＋ 합산하기</span></button>
+        <button class="btn" id="undoTotalBtn" type="button" disabled><span data-i18n="undoLast">↩ 마지막 취소</span></button>
+        <button class="btn" id="clearTotalBtn" type="button" disabled><span data-i18n="clearTotal">합계 초기화</span></button>
+      </div>
+    </section>
     <div class="send-box" style="margin:0">
         <label for="actualCount" data-i18n="actualLabel">실제 개수 (알면 적어주세요 · 선택)</label>
         <div class="send-row">
@@ -373,7 +415,7 @@
     </div>
     <div class="lock-card" id="lockCard">
       <h3 data-i18n="lockTitle">🔒 무료 10회를 모두 사용했어요</h3>
-      <p data-i18n="lockDesc">무료 촬영 10회가 끝났어요. 이미 센 결과는 그대로 보고, 묶음 합계·공유·CSV는 계속 쓸 수 있어요. 계속 사용하려면 <b>William 에게 전화</b>해서 이용을 문의해 주세요.</p>
+      <p data-i18n="lockDesc">무료 촬영 10회가 끝났어요. 이미 센 결과는 그대로 보고, 누적 합계·공유·CSV는 계속 쓸 수 있어요. 계속 사용하려면 <b>William 에게 전화</b>해서 이용을 문의해 주세요.</p>
     </div>
   </header>
 
@@ -423,6 +465,17 @@
 
       <div class="status" id="statusBox" role="status"></div>
 
+      <div class="flow-bar" id="flowBar" role="group" aria-label="개수 확인 / Confirm count">
+        <p id="flowMsg"></p>
+        <div class="flow-btns">
+          <button class="btn" id="confirmBtn" type="button" style="display:none"><span data-i18n="confirmBtn">✓ 확인</span></button>
+          <button class="btn" id="retakeBtn" type="button" style="display:none"><span data-i18n="retakeBtn">📸 다시 촬영</span></button>
+          <button class="btn" id="flowAddBtn" type="button" style="display:none"><span data-i18n="addToTotal">＋ 합산하기</span></button>
+          <button class="btn" id="nextCamBtn" type="button" style="display:none"><span data-i18n="nextCamBtn">📸 다음 촬영</span></button>
+          <button class="btn" id="nextPickBtn" type="button" style="display:none"><span data-i18n="pickBtn">🖼️ 사진 고르기</span></button>
+        </div>
+      </div>
+
       <details class="more" id="editBox" style="margin:0 12px 12px">
         <summary data-i18n="editTitle">표시 고치기 · 검토</summary>
         <div class="more-body">
@@ -463,7 +516,7 @@
 
     <!-- RIGHT : controls + batches, folded for the trial -->
     <details class="more" id="advancedBox">
-      <summary data-i18n="advTitle">고급 설정 · 묶음 · 샘플</summary>
+      <summary data-i18n="advTitle">고급 설정 · 샘플</summary>
       <div class="more-body">
         <button class="btn" id="sampleBtn" type="button"><span data-i18n="sampleBtn">🎲 샘플로 테스트</span></button>
       <section class="card">
@@ -511,17 +564,17 @@
           </div>
         </div>
         <div class="actions">
-          <input class="name-input" id="batchName" type="text" style="flex:1 1 100%" data-i18n-ph="batchNamePh" placeholder="묶음 이름 (예: 12월 고추 · 3번 쟁반)" aria-label="묶음 이름">
+          <input class="name-input" id="batchName" type="text" style="flex:1 1 100%" data-i18n-ph="batchNamePh" placeholder="촬영 이름 (예: 12월 고추 · 3번 쟁반)" aria-label="촬영 이름">
           <button class="btn primary" id="recountBtn" type="button"><span data-i18n="recount">🔄 다시 세기</span></button>
-          <button class="btn" id="addBatchBtn" type="button"><span data-i18n="addBatch">＋ 이 개수를 묶음에 추가</span></button>
+          <button class="btn" id="addBatchBtn" type="button"><span data-i18n="addBatch">＋ 합산하기</span></button>
         </div>
       </section>
 
       <section class="card">
-        <div class="card-h"><div><h2 data-i18n="batchTitle">묶음 합계</h2><p data-i18n="batchDesc">여러 장 찍어서 나눠 셀 때, 장마다 더해두세요</p></div></div>
-        <div class="empty" id="batchEmpty" data-i18n="batchEmpty">아직 더한 묶음이 없어요. 한 장 세고 나서 “묶음에 추가”를 누르면 여기에 쌓여요.</div>
+        <div class="card-h"><div><h2 data-i18n="batchTitle">촬영별 합계 목록</h2><p data-i18n="batchDesc">첫 화면 누적 합계와 같은 목록이에요. ✕로 한 건씩 지울 수 있어요</p></div></div>
+        <div class="empty" id="batchEmpty" data-i18n="batchEmpty">아직 더한 촬영이 없어요. 개수를 확인하고 “합산하기”를 누르면 여기에 쌓여요.</div>
         <ul class="batch-list" id="batchList"></ul>
-        <div class="total-bar"><span data-i18n="totalLabel">전체 합계</span><b><span id="totalNum">0</span>개</b></div>
+        <div class="total-bar"><span data-i18n="totalLabel">누적 합계</span><b><span id="totalNum">0</span>개</b></div>
         <div class="actions" style="padding-bottom:0">
           <button class="btn primary" id="shareBtn" type="button"><span data-i18n="shareBtn">📤 결과 공유하기</span></button>
         </div>
@@ -582,14 +635,14 @@
         <p style="margin-top:14px"><b>English — Full</b></p>
         <div class="desc-box">Seed &amp; Diode Counter helps you count pepper seeds and small diodes (and other tiny parts) from a single photo.
 
-Spread them out, take a photo from above, and the app marks and numbers each item. Tap to add missed items or remove mistakes, tune sensitivity and size, and add counts across multiple photos into a batch total. Share the result as text or a numbered photo.
+Spread them out, take a photo from above, and the app marks and numbers each item. Tap to add missed items or remove mistakes, tune sensitivity and size, and confirm each count and add it into a running total across photos. Share the result as text or a numbered photo.
 
 • Three modes: Pepper Seeds, Diodes &amp; Small Parts, Auto
 • Glare merge for shiny diode bodies, plus a “count one kind only” tap
 • Stuck clumps are estimated and honestly flagged ≈, with a review queue
 • Tap-to-fix editing (add / remove / drag) with undo, plus a live auto · added · removed breakdown
 • mm size calibration with a bank card, coin or A4 sheet
-• Batch total for multi-photo counts, CSV export (one row per item)
+• Running total for multi-photo counts (confirm, then add), CSV export (one row per item)
 • Works with HEIC photos in Chrome (converted on-device)
 • First 10 photos free — each new photo uses one free count; recounting the same photo is free
 • No account, no uploads — photos are processed only on your device
@@ -598,14 +651,14 @@ Best results: plain background, no overlap, even light.</div>
         <p style="margin-top:14px"><b>한국어 — 전체 설명</b></p>
         <div class="desc-box">씨앗 · 다이오드 카운터는 사진 한 장으로 고추 씨앗과 작은 다이오드(작은 부품)의 개수를 세는 앱입니다.
 
-흩뿌려 놓고 위에서 사진 한 장을 찍으면, 앱이 하나하나 표시하고 번호를 붙여 세어줍니다. 빠진 것은 눌러서 더하고, 잘못 센 것은 눌러서 빼고, 민감도와 크기를 조절할 수 있어요. 여러 장으로 나눠 셀 때는 묶음 합계에 더해두고, 결과는 글자나 번호 붙인 사진으로 바로 공유할 수 있습니다.
+흩뿌려 놓고 위에서 사진 한 장을 찍으면, 앱이 하나하나 표시하고 번호를 붙여 세어줍니다. 빠진 것은 눌러서 더하고, 잘못 센 것은 눌러서 빼고, 민감도와 크기를 조절할 수 있어요. 여러 장으로 나눠 셀 때는 개수를 확인하고 누적 합계에 합산해두고, 결과는 글자나 번호 붙인 사진으로 바로 공유할 수 있습니다.
 
 • 모드 3가지: 고추 씨앗 / 다이오드·작은 부품 / 자동
 • 다이오드 반짝임 합치기 + “한 종류만 세기”
 • 붙은 덩어리는 ≈로 표시하고 검토 큐에서 하나씩 확인
 • 눌러서 고치기(추가/지우기/끌기) + 되돌리기, 자동·추가·지움 내역 표시
 • 카드·동전·A4로 mm 크기 교정
-• 여러 장 묶음 합계, CSV 내보내기 (개당 한 줄)
+• 촬영별 누적 합계(확인 후 합산), CSV 내보내기 (개당 한 줄)
 • 크롬에서 HEIC 사진 지원 (기기 안에서 변환)
 • 처음 10번 무료 — 새 사진 1장당 1회 차감, 같은 사진 다시 세기는 무료
 • 계정 없음, 업로드 없음 — 사진은 이 기기 안에서만 처리
@@ -677,8 +730,8 @@ Best results: plain background, no overlap, even light.</div>
   var MODE_LABEL = { seed:"고추 씨앗", rice:"기타 씨앗", diode:"다이오드", auto:"자동" };
   var lang = (navigator.language && navigator.language.toLowerCase().indexOf("en")===0) ? "en" : "ko";
   var I18N = {
-    ko:{appTitle:'씨앗 <span class="dot">·</span> 다이오드 카운터',appSub:'고추 씨앗이든 작은 다이오드든, 흩뿌려 놓고 사진 한 장이면 끝.<br>사진을 올리면 자동으로 세고, 틀린 곳은 눌러서 바로 고칠 수 있어요.',heroLabel:'지금 사진에서 센 개수',unit:' 개',freeLeftLabel:'남음',freeTitle:'처음 10번은 무료예요',freeDesc:'사진 1장을 새로 올릴 때마다 1번 차감돼요. 같은 사진에서 조절·다시 세기는 무료예요.',lockTitle:'🔒 무료 10회를 모두 사용했어요',lockDesc:'무료 촬영 10회가 끝났어요. 이미 센 결과는 그대로 보고, 묶음 합계·공유·CSV는 계속 쓸 수 있어요. 계속 사용하려면 <b>William 에게 전화</b>해서 이용을 문의해 주세요.',batchTotalLabel:'묶음 합계',uniformityLabel:'크기 균일도',modeSeed:'고추 씨앗',modeSeedDesc:'납작하고 동그란 씨앗 전용<br>색으로 구분해 연한·중간 배경에서도 잘 잡아요',modeRice:'기타 씨앗',modeRiceDesc:'쌀알·콩·깨 같은 다른 씨앗 전반 — 가운데 뭉쳐 있어도 나눠 세요<br>흰 씨앗은 검은 천·짙은 쟁반 위에서 찍으세요',modeDiode:'다이오드 · 작은 부품',modeDiodeDesc:'몸통 기준으로 세요<br>다리(리드선)는 개수에서 제외',modeAuto:'자동',modeAutoDesc:'뭔지 몰라도 일단 세보기<br>크기만 보고 골라내요',photoTitle:'사진',noPhoto:'아직 사진이 없어요',sampleBtn:'🎲 샘플로 테스트',dropTitle:'사진을 여기에 끌어다 놓거나, 아래에서 골라주세요',dropDesc:'흰 종이나 검은 천 위에 겹치지 않게 흩뿌리고,<br>바로 위에서 그림자 없이 찍으면 가장 정확해요.',pickBtn:'🖼️ 사진 고르기',camBtn:'📸 카메라로 찍기',camCancel:'취소',camHint:'광각이면 씨앗이 작아져요. 렌즈 전환으로 기본 렌즈를 골라주세요.',camSwitch:'🔄 렌즈 전환',toolView:'👀 보기',toolAdd:'＋ 추가',toolRemove:'－ 지우기',undo:'↩ 되돌리기',clearMarks:'표시 지우기',zoomBtn:'🔍 확대',zoomClose:'✕ 닫기',zoomFit:'화면에 맞춤',zoomHint:'두 손가락으로 벌리면 확대되고, 한 손가락으로 끌면 옮겨져요. 두 번 톡톡 누르면 확대 ↔ 전체 보기가 번갈아 돼요.',editHint:'사진을 올린 뒤 <b>추가</b> 모드에서 빠진 걸 눌러 더하고, <b>지우기</b> 모드에서 잘못 센 걸 눌러 빼세요. <b>확대</b> 버튼을 누르면 결과를 크게 벌려서 한 알씩 확인할 수 있어요.',ctrlTitle:'세기 조절',ctrlDesc:'결과가 이상하면 슬라이더만 움직이면 바로 다시 세요',sens:'민감도',sensHint:'연한 씨앗이 안 잡히면 오른쪽으로, 배경 얼룩까지 잡히면 왼쪽으로 옮기세요.',minSize:'최소 크기',minHint:'이것보다 작은 얼룩·먼지는 세지 않아요. 고추 씨앗 모드는 씨앗 크기를 사진에서 자동으로 맞춰서, 이 값이 남아 있어도 결과가 깨지지 않아요.',maxSize:'최대 크기',maxHint:'이것보다 큰 덩어리는 붙은 것으로 보고 나눠서 세요. 고추 씨앗 모드는 한 알 크기를 사진에서 자동으로 보정해요.',numLabel:'번호 표시',numDesc:'센 자리에 번호를 붙여요',brightLabel:'밝은 물체 모드',brightDesc:'검은 배경 위 밝은 물체일 때 켜세요',recount:'🔄 다시 세기',addBatch:'＋ 이 개수를 묶음에 추가',batchTitle:'묶음 합계',batchDesc:'여러 장 찍어서 나눠 셀 때, 장마다 더해두세요',batchEmpty:'아직 더한 묶음이 없어요. 한 장 세고 나서 “묶음에 추가”를 누르면 여기에 쌓여요.',totalLabel:'전체 합계',shareBtn:'📤 결과 공유하기',sendBtn:'📤 결과 보내기',actualLabel:'실제 개수 (알면 적어주세요 · 선택)',actualPh:'예: 42',advTitle:'고급 설정 · 묶음 · 샘플',moreTitle:'더보기 · 도움말 · 개인정보',editTitle:'표시 고치기 · 검토',copyBtn:'📋 결과 복사하기',resetBtn:'처음부터 다시',sharePanelDesc:'공유 창이 바로 열리지 않으면, 아래 글자를 복사하거나 메일·사진 저장으로 보내보세요.',shareCopy:'📋 복사',shareMail:'✉️ 메일',shareSave:'🖼️ 사진 저장',tip1T:'🤍 배경은 단색으로',tip1D:'씨앗은 검은 천이나 짙은 쟁반, 다이오드는 흰 종이 위가 좋아요. 배경과 물체 색이 확실히 갈릴수록 정확해져요.',tip2T:'✋ 겹치지 않게 흩뿌리기',tip2D:'손으로 살살 흔들어 한 층으로 펴주세요. 두 개가 붙으면 면적을 나눠 추정하지만, 떨어져 있을 때가 제일 정확해요.',tip4T:'📷 기본 렌즈로 찍기',tip4D:'카메라가 광각 렌즈로 열리면 씨앗이 작아지고 천 질감과 섞여요. 카메라 화면의 렌즈 전환 버튼으로 기본 렌즈를 골라주세요. 작게 찍힌 사진은 앱이 씨앗 영역을 확대해 다시 세요.',tip3T:'💡 빛은 고르게',tip3D:'창가 간접광이 최고예요. 플래시 그림자나 반짝이는 반사가 생기면 그 자리가 얼룩으로 잡힐 수 있어요.',footerNote:'사진은 이 기기 안에서만 처리되고 어디로도 전송되지 않아요. · 붙어서 하나로 잡힌 덩어리는 평균 크기로 나눠 개수를 추정해요.',storeTitle:'Play Store 준비 — 스토어 자료',storeDesc:'아래는 플레이 스토어 등록에 쓰는 그래픽과 스크린샷이에요. 실제 앱 화면과 세기 결과를 그대로 보여줍니다.',guide1:'① 단색 배경에 펼치기',guide2:'② 겹치지 않게 한 층으로',guide3:'③ 기본 렌즈로 찍기 (광각이면 씨앗이 작아져요)',toolPick:'🎯 한 종류만',reviewBtn:'⚠ 검토',rvPrev:'← 이전',rvNext:'다음 →',rvRemove:'이 표시 지우기',rvDone:'검토 끝',bdAutoL:'자동',bdAddedL:'손으로 추가',bdRemovedL:'손으로 지움',bdSplitL:'붙은 덩어리 추정',glareLabel:'반짝임 합치기',glareDesc:'다이오드 표면의 밝은 반사가 한 개를 두 개로 가를 때 하나로 합쳐요 (다이오드 모드에서 자동 켜짐)',calLabel:'길이 교정 — 크기를 mm로 보기',calBtn:'📏 두 점 찍기',calNone:'아직 교정 안 됨 — 카드나 동전을 사진에 같이 넣고, “두 점 찍기”를 누른 뒤 그 물건의 양 끝을 차례로 누르면 개당 크기를 mm로 알려줘요.',batchNamePh:'묶음 이름 (예: 12월 고추 · 3번 쟁반)',csvBtn:'📄 CSV 내려받기',cmpTitle:'다른 앱과 비교하면',cmpDesc:'2026-12-04 조사 기준 · 가격과 조건은 바뀔 수 있어요',cmpUsWho:'이 앱',cmp1:'물건마다 <b>템플릿</b>을 만들어 세는 산업용 앱. 기기당 <b>월 $120</b> (연 $1,200), 템플릿은 별도 비용. 번호 표시와 눌러서 고치기는 여기서도 핵심 기능이에요. <a href="https://countthings.com/en/mobile-apps/guides/0044" target="_blank" rel="noopener">가격 안내</a>',cmp2:'AI 자동 세기 + 손으로 수정. 무료 + 인앱결제 $3.99–$19.99. 다만 사용자 리뷰에서는 <b>주 $9.99 구독</b>을 몰랐다는 불만이 많아요 (공식 가격표로 확인된 값은 아닙니다). 큰 번호가 물건을 가린다는 지적도 있어, 이 앱은 작은 번호를 씁니다. <a href="https://www.appbrain.com/app/count-this%E3%83%BBcounting-things-app/com.countthis.count.things.counting.template.counter" target="_blank" rel="noopener">AppBrain</a>',cmp3:'씨앗 전용 AI 카운터. 무료는 <b>하루 한도</b>가 있고 프리미엄은 월 $2.99. 정확도에 대한 구체적인 수치는 공개돼 있지 않아요. <a href="https://seedcounter.plolabs.com/" target="_blank" rel="noopener">seedcounter.plolabs.com</a>',cmp4:'보정판을 같이 찍으면 평균 지름·면적까지 리포트로 주는 종자 검사용. 일부 기능은 구독형. 이 앱의 <b>카드·동전 길이 교정</b>이 그 방식을 무료로 가져온 거예요. <a href="https://www.petiolepro.com/seed-qa/" target="_blank" rel="noopener">petiolepro.com</a>',cmp5:'<b>처음 10번 무료 · 계정 없음 · 사진 업로드 없음.</b> 씨앗/다이오드 전용 조절, 반짝임 합치기, 한 종류만 세기, 붙은 덩어리는 <b>≈로 정직하게 표시</b>, 검토 큐와 CSV 내보내기까지. 참고로 다이오드 전용 카운터 앱은 스토어에서 찾지 못했고, 다이오드 세기 정확도에 대한 공개 측정값도 아직 없어서 — 이 앱도 추정치는 추정치라고 표시합니다.'},
-    en:{appTitle:'Seed <span class="dot">·</span> Diode Counter',appSub:'Pepper seeds or tiny diodes — spread them out and snap one photo.<br>The app counts automatically, and you can tap to fix any mistakes.',heroLabel:'COUNT IN THIS PHOTO',unit:'',freeLeftLabel:'LEFT',freeTitle:'First 10 photos are free',freeDesc:'Each new photo uses 1 free count. Retuning and recounting the same photo is free.',lockTitle:'🔒 You\'ve used all 10 free photos',lockDesc:'Your 10 free photos are used up. You can still view results and use batch total, share and CSV. To keep counting, <b>call William</b> to ask about continued use.',batchTotalLabel:'Batch total',uniformityLabel:'Size uniformity',modeSeed:'Pepper Seeds',modeSeedDesc:'For flat, round seeds — told apart by colour<br>Works on light and mid-tone backgrounds too',modeRice:'Other Seeds',modeRiceDesc:'Rice, beans, sesame & other seeds — splits centre clumps too<br>Light-coloured seeds show best on dark cloth or a dark tray',modeDiode:'Diodes · Small Parts',modeDiodeDesc:'Counts by body only<br>Leads / legs are excluded',modeAuto:'Auto',modeAutoDesc:'Just count it<br>Detects by size alone',photoTitle:'Photo',noPhoto:'No photo yet',sampleBtn:'🎲 Try a sample',dropTitle:'Drop a photo here, or pick one below',dropDesc:'Spread items on white paper or dark cloth without overlap,<br>and shoot straight from above with no shadows for best accuracy.',pickBtn:'🖼️ Pick photo',camBtn:'📸 Take photo',camCancel:'Cancel',camHint:'Wide-angle shrinks the seeds — tap Switch lens for the main lens.',camSwitch:'🔄 Switch lens',toolView:'👀 View',toolAdd:'＋ Add',toolRemove:'－ Remove',undo:'↩ Undo',clearMarks:'Clear marks',zoomBtn:'🔍 Zoom',zoomClose:'✕ Close',zoomFit:'Fit to screen',zoomHint:'Pinch with two fingers to zoom, drag with one finger to pan. Double-tap toggles between zoomed-in and full view.',editHint:'After uploading, use <b>Add</b> to tap in missed items and <b>Remove</b> to tap out mistakes. Tap <b>Zoom</b> to spread the result out and check it item by item.',ctrlTitle:'Counting Controls',ctrlDesc:'If the result looks off, move a slider to recount instantly',sens:'Sensitivity',sensHint:'Move right if pale seeds are missed; move left if background specks are counted.',minSize:'Minimum size',minHint:'Specks and dust smaller than this are ignored. Pepper-seed mode auto-calibrates seed size from the photo, so a leftover value here cannot break the count.',maxSize:'Maximum size',maxHint:'Blobs larger than this are treated as stuck together and split. Pepper-seed mode auto-calibrates the one-seed size from the photo.',numLabel:'Show numbers',numDesc:'Number each counted item',brightLabel:'Bright-object mode',brightDesc:'Turn on for bright items on a dark background',recount:'🔄 Recount',addBatch:'＋ Add this count to batch',batchTitle:'Batch Total',batchDesc:'For counting across several photos, add each one here',batchEmpty:'No batches yet. Count one photo, then tap “Add to batch” to stack them here.',totalLabel:'Grand total',shareBtn:'📤 Share result',sendBtn:'📤 Send result',actualLabel:'Actual count (if you know it · optional)',actualPh:'e.g. 42',advTitle:'Advanced · Batches · Sample',moreTitle:'More · Help · Privacy',editTitle:'Fix marks · Review',copyBtn:'📋 Copy result',resetBtn:'Start over',sharePanelDesc:'If the share sheet does not open, copy the text below or send it by email / save the photo.',shareCopy:'📋 Copy',shareMail:'✉️ Email',shareSave:'🖼️ Save photo',tip1T:'🤍 Use a plain background',tip1D:'Seeds pop on dark cloth or a dark tray; diodes pop on white paper. More contrast means more accuracy.',tip2T:'✋ Spread without overlap',tip2D:'Shake gently into a single layer. Stuck pairs are estimated by area, but separated items count best.',tip4T:'📷 Use the main lens',tip4D:'If the camera opens on the wide-angle lens, the seeds shrink into the cloth texture. Tap Switch lens on the camera screen to pick the main lens. If a photo still comes out small, the app enlarges the seed area and counts again.',tip3T:'💡 Keep light even',tip3D:'Indirect window light is best. Flash shadows or shiny reflections can be mistaken for specks.',footerNote:'Photos are processed only on this device and never sent anywhere. · Stuck blobs are estimated by dividing by average size.',storeTitle:'Play Store Ready — Store Assets',storeDesc:'Graphics and screenshots for the Play Store listing. They show the real app UI and counting results.',guide1:'① Spread on a plain background',guide2:'② One layer, nothing touching',guide3:'③ Shoot with the main lens (wide-angle shrinks the seeds)',toolPick:'🎯 One kind only',reviewBtn:'⚠ Review',rvPrev:'← Prev',rvNext:'Next →',rvRemove:'Remove this mark',rvDone:'Done',bdAutoL:'Auto',bdAddedL:'Added by hand',bdRemovedL:'Removed by hand',bdSplitL:'Clump estimates',glareLabel:'Glare merge',glareDesc:'Merges bright reflections that split one shiny diode into two marks (auto-on in Diode mode)',calLabel:'Length calibration — sizes in mm',calBtn:'📏 Tap two points',calNone:'Not calibrated yet — put a card or coin in the photo, tap “Tap two points”, then tap both ends of it to get per-item sizes in mm.',batchNamePh:'Batch name (e.g. Dec peppers · tray 3)',csvBtn:'📄 Download CSV',cmpTitle:'How it compares',cmpDesc:'Researched 2026-12-04 · prices and terms can change',cmpUsWho:'This app',cmp1:'Industrial counter that counts with a <b>template</b> per item type. <b>$120/month per device</b> ($1,200/yr), templates cost extra. Numbered marks and tap-to-fix are core there too. <a href="https://countthings.com/en/mobile-apps/guides/0044" target="_blank" rel="noopener">Pricing</a>',cmp2:'AI auto-count with manual fixes. Free + IAP $3.99–$19.99. User reviews, though, are full of complaints about an unexpected <b>$9.99/week subscription</b> (not confirmed on an official pricing page). Reviewers also say big numbers hide the items — this app keeps numbers small. <a href="https://www.appbrain.com/app/count-this%E3%83%BBcounting-things-app/com.countthis.count.things.counting.template.counter" target="_blank" rel="noopener">AppBrain</a>',cmp3:'Seed-only AI counter. Free tier has a <b>daily quota</b>; Premium is $2.99/mo. No concrete accuracy figure is published. <a href="https://seedcounter.plolabs.com/" target="_blank" rel="noopener">seedcounter.plolabs.com</a>',cmp4:'Seed QA that reports average diameter and area when you shoot with a calibration plate; some features are subscription. This app borrows that idea — <b>card / coin length calibration</b> — for free. <a href="https://www.petiolepro.com/seed-qa/" target="_blank" rel="noopener">petiolepro.com</a>',cmp5:'<b>First 10 photos free · no account · no photo uploads.</b> Seed/diode tuning, glare merge, count-one-kind-only, clumps honestly flagged <b>≈</b>, a review queue and CSV export. Note: no dedicated diode-counting app was found in the stores, and no public accuracy benchmark for diode counting exists — so this app labels its estimates as estimates too.'}
+    ko:{appTitle:'씨앗 <span class="dot">·</span> 다이오드 카운터',appSub:'고추 씨앗이든 작은 다이오드든, 흩뿌려 놓고 사진 한 장이면 끝.<br>사진을 올리면 자동으로 세고, 틀린 곳은 눌러서 바로 고칠 수 있어요.',heroLabel:'지금 사진에서 센 개수',unit:' 개',freeLeftLabel:'남음',freeTitle:'처음 10번은 무료예요',freeDesc:'사진 1장을 새로 올릴 때마다 1번 차감돼요. 같은 사진에서 조절·다시 세기는 무료예요.',lockTitle:'🔒 무료 10회를 모두 사용했어요',lockDesc:'무료 촬영 10회가 끝났어요. 이미 센 결과는 그대로 보고, 누적 합계·공유·CSV는 계속 쓸 수 있어요. 계속 사용하려면 <b>William 에게 전화</b>해서 이용을 문의해 주세요.',batchTotalLabel:'누적 합계',uniformityLabel:'크기 균일도',modeSeed:'고추 씨앗',modeSeedDesc:'납작하고 동그란 씨앗 전용<br>색으로 구분해 연한·중간 배경에서도 잘 잡아요',modeRice:'기타 씨앗',modeRiceDesc:'쌀알·콩·깨 같은 다른 씨앗 전반 — 가운데 뭉쳐 있어도 나눠 세요<br>흰 씨앗은 검은 천·짙은 쟁반 위에서 찍으세요',modeDiode:'다이오드 · 작은 부품',modeDiodeDesc:'몸통 기준으로 세요<br>다리(리드선)는 개수에서 제외',modeAuto:'자동',modeAutoDesc:'뭔지 몰라도 일단 세보기<br>크기만 보고 골라내요',photoTitle:'사진',noPhoto:'아직 사진이 없어요',sampleBtn:'🎲 샘플로 테스트',dropTitle:'사진을 여기에 끌어다 놓거나, 아래에서 골라주세요',dropDesc:'흰 종이나 검은 천 위에 겹치지 않게 흩뿌리고,<br>바로 위에서 그림자 없이 찍으면 가장 정확해요.',pickBtn:'🖼️ 사진 고르기',camBtn:'📸 카메라로 찍기',camCancel:'취소',camHint:'광각이면 씨앗이 작아져요. 렌즈 전환으로 기본 렌즈를 골라주세요.',camSwitch:'🔄 렌즈 전환',toolView:'👀 보기',toolAdd:'＋ 추가',toolRemove:'－ 지우기',undo:'↩ 되돌리기',clearMarks:'표시 지우기',zoomBtn:'🔍 확대',zoomClose:'✕ 닫기',zoomFit:'화면에 맞춤',zoomHint:'두 손가락으로 벌리면 확대되고, 한 손가락으로 끌면 옮겨져요. 두 번 톡톡 누르면 확대 ↔ 전체 보기가 번갈아 돼요.',editHint:'사진을 올린 뒤 <b>추가</b> 모드에서 빠진 걸 눌러 더하고, <b>지우기</b> 모드에서 잘못 센 걸 눌러 빼세요. <b>확대</b> 버튼을 누르면 결과를 크게 벌려서 한 알씩 확인할 수 있어요.',ctrlTitle:'세기 조절',ctrlDesc:'결과가 이상하면 슬라이더만 움직이면 바로 다시 세요',sens:'민감도',sensHint:'연한 씨앗이 안 잡히면 오른쪽으로, 배경 얼룩까지 잡히면 왼쪽으로 옮기세요.',minSize:'최소 크기',minHint:'이것보다 작은 얼룩·먼지는 세지 않아요. 고추 씨앗 모드는 씨앗 크기를 사진에서 자동으로 맞춰서, 이 값이 남아 있어도 결과가 깨지지 않아요.',maxSize:'최대 크기',maxHint:'이것보다 큰 덩어리는 붙은 것으로 보고 나눠서 세요. 고추 씨앗 모드는 한 알 크기를 사진에서 자동으로 보정해요.',numLabel:'번호 표시',numDesc:'센 자리에 번호를 붙여요',brightLabel:'밝은 물체 모드',brightDesc:'검은 배경 위 밝은 물체일 때 켜세요',recount:'🔄 다시 세기',addBatch:'＋ 합산하기',batchTitle:'촬영별 합계 목록',batchDesc:'첫 화면 누적 합계와 같은 목록이에요. ✕로 한 건씩 지울 수 있어요',batchEmpty:'아직 더한 촬영이 없어요. 개수를 확인하고 “합산하기”를 누르면 여기에 쌓여요.',totalLabel:'누적 합계',shareBtn:'📤 결과 공유하기',sendBtn:'📤 결과 보내기',totalTitle:'누적 합계',addToTotal:'＋ 합산하기',confirmBtn:'✓ 확인',retakeBtn:'📸 다시 촬영',nextCamBtn:'📸 다음 촬영',addedToTotal:'✓ 합계에 더해졌어요',updateTotal:'＋ 고친 개수로 합계 바꾸기',undoLast:'↩ 마지막 취소',clearTotal:'합계 초기화',clearConfirm:'정말 모두 지울까요?',totalEmpty:'사진을 세고 개수를 확인한 뒤 “합산하기”를 누르면 촬영별로 여기에 쌓여요.',actualLabel:'실제 개수 (알면 적어주세요 · 선택)',actualPh:'예: 42',advTitle:'고급 설정 · 샘플',moreTitle:'더보기 · 도움말 · 개인정보',editTitle:'표시 고치기 · 검토',copyBtn:'📋 결과 복사하기',resetBtn:'처음부터 다시',sharePanelDesc:'공유 창이 바로 열리지 않으면, 아래 글자를 복사하거나 메일·사진 저장으로 보내보세요.',shareCopy:'📋 복사',shareMail:'✉️ 메일',shareSave:'🖼️ 사진 저장',tip1T:'🤍 배경은 단색으로',tip1D:'씨앗은 검은 천이나 짙은 쟁반, 다이오드는 흰 종이 위가 좋아요. 배경과 물체 색이 확실히 갈릴수록 정확해져요.',tip2T:'✋ 겹치지 않게 흩뿌리기',tip2D:'손으로 살살 흔들어 한 층으로 펴주세요. 두 개가 붙으면 면적을 나눠 추정하지만, 떨어져 있을 때가 제일 정확해요.',tip4T:'📷 기본 렌즈로 찍기',tip4D:'카메라가 광각 렌즈로 열리면 씨앗이 작아지고 천 질감과 섞여요. 카메라 화면의 렌즈 전환 버튼으로 기본 렌즈를 골라주세요. 작게 찍힌 사진은 앱이 씨앗 영역을 확대해 다시 세요.',tip3T:'💡 빛은 고르게',tip3D:'창가 간접광이 최고예요. 플래시 그림자나 반짝이는 반사가 생기면 그 자리가 얼룩으로 잡힐 수 있어요.',footerNote:'사진은 이 기기 안에서만 처리되고 어디로도 전송되지 않아요. · 붙어서 하나로 잡힌 덩어리는 평균 크기로 나눠 개수를 추정해요.',storeTitle:'Play Store 준비 — 스토어 자료',storeDesc:'아래는 플레이 스토어 등록에 쓰는 그래픽과 스크린샷이에요. 실제 앱 화면과 세기 결과를 그대로 보여줍니다.',guide1:'① 단색 배경에 펼치기',guide2:'② 겹치지 않게 한 층으로',guide3:'③ 기본 렌즈로 찍기 (광각이면 씨앗이 작아져요)',toolPick:'🎯 한 종류만',reviewBtn:'⚠ 검토',rvPrev:'← 이전',rvNext:'다음 →',rvRemove:'이 표시 지우기',rvDone:'검토 끝',bdAutoL:'자동',bdAddedL:'손으로 추가',bdRemovedL:'손으로 지움',bdSplitL:'붙은 덩어리 추정',glareLabel:'반짝임 합치기',glareDesc:'다이오드 표면의 밝은 반사가 한 개를 두 개로 가를 때 하나로 합쳐요 (다이오드 모드에서 자동 켜짐)',calLabel:'길이 교정 — 크기를 mm로 보기',calBtn:'📏 두 점 찍기',calNone:'아직 교정 안 됨 — 카드나 동전을 사진에 같이 넣고, “두 점 찍기”를 누른 뒤 그 물건의 양 끝을 차례로 누르면 개당 크기를 mm로 알려줘요.',batchNamePh:'촬영 이름 (예: 12월 고추 · 3번 쟁반)',csvBtn:'📄 CSV 내려받기',cmpTitle:'다른 앱과 비교하면',cmpDesc:'2026-12-04 조사 기준 · 가격과 조건은 바뀔 수 있어요',cmpUsWho:'이 앱',cmp1:'물건마다 <b>템플릿</b>을 만들어 세는 산업용 앱. 기기당 <b>월 $120</b> (연 $1,200), 템플릿은 별도 비용. 번호 표시와 눌러서 고치기는 여기서도 핵심 기능이에요. <a href="https://countthings.com/en/mobile-apps/guides/0044" target="_blank" rel="noopener">가격 안내</a>',cmp2:'AI 자동 세기 + 손으로 수정. 무료 + 인앱결제 $3.99–$19.99. 다만 사용자 리뷰에서는 <b>주 $9.99 구독</b>을 몰랐다는 불만이 많아요 (공식 가격표로 확인된 값은 아닙니다). 큰 번호가 물건을 가린다는 지적도 있어, 이 앱은 작은 번호를 씁니다. <a href="https://www.appbrain.com/app/count-this%E3%83%BBcounting-things-app/com.countthis.count.things.counting.template.counter" target="_blank" rel="noopener">AppBrain</a>',cmp3:'씨앗 전용 AI 카운터. 무료는 <b>하루 한도</b>가 있고 프리미엄은 월 $2.99. 정확도에 대한 구체적인 수치는 공개돼 있지 않아요. <a href="https://seedcounter.plolabs.com/" target="_blank" rel="noopener">seedcounter.plolabs.com</a>',cmp4:'보정판을 같이 찍으면 평균 지름·면적까지 리포트로 주는 종자 검사용. 일부 기능은 구독형. 이 앱의 <b>카드·동전 길이 교정</b>이 그 방식을 무료로 가져온 거예요. <a href="https://www.petiolepro.com/seed-qa/" target="_blank" rel="noopener">petiolepro.com</a>',cmp5:'<b>처음 10번 무료 · 계정 없음 · 사진 업로드 없음.</b> 씨앗/다이오드 전용 조절, 반짝임 합치기, 한 종류만 세기, 붙은 덩어리는 <b>≈로 정직하게 표시</b>, 검토 큐와 CSV 내보내기까지. 참고로 다이오드 전용 카운터 앱은 스토어에서 찾지 못했고, 다이오드 세기 정확도에 대한 공개 측정값도 아직 없어서 — 이 앱도 추정치는 추정치라고 표시합니다.'},
+    en:{appTitle:'Seed <span class="dot">·</span> Diode Counter',appSub:'Pepper seeds or tiny diodes — spread them out and snap one photo.<br>The app counts automatically, and you can tap to fix any mistakes.',heroLabel:'COUNT IN THIS PHOTO',unit:'',freeLeftLabel:'LEFT',freeTitle:'First 10 photos are free',freeDesc:'Each new photo uses 1 free count. Retuning and recounting the same photo is free.',lockTitle:'🔒 You\'ve used all 10 free photos',lockDesc:'Your 10 free photos are used up. You can still view results and use the running total, share and CSV. To keep counting, <b>call William</b> to ask about continued use.',batchTotalLabel:'Running total',uniformityLabel:'Size uniformity',modeSeed:'Pepper Seeds',modeSeedDesc:'For flat, round seeds — told apart by colour<br>Works on light and mid-tone backgrounds too',modeRice:'Other Seeds',modeRiceDesc:'Rice, beans, sesame & other seeds — splits centre clumps too<br>Light-coloured seeds show best on dark cloth or a dark tray',modeDiode:'Diodes · Small Parts',modeDiodeDesc:'Counts by body only<br>Leads / legs are excluded',modeAuto:'Auto',modeAutoDesc:'Just count it<br>Detects by size alone',photoTitle:'Photo',noPhoto:'No photo yet',sampleBtn:'🎲 Try a sample',dropTitle:'Drop a photo here, or pick one below',dropDesc:'Spread items on white paper or dark cloth without overlap,<br>and shoot straight from above with no shadows for best accuracy.',pickBtn:'🖼️ Pick photo',camBtn:'📸 Take photo',camCancel:'Cancel',camHint:'Wide-angle shrinks the seeds — tap Switch lens for the main lens.',camSwitch:'🔄 Switch lens',toolView:'👀 View',toolAdd:'＋ Add',toolRemove:'－ Remove',undo:'↩ Undo',clearMarks:'Clear marks',zoomBtn:'🔍 Zoom',zoomClose:'✕ Close',zoomFit:'Fit to screen',zoomHint:'Pinch with two fingers to zoom, drag with one finger to pan. Double-tap toggles between zoomed-in and full view.',editHint:'After uploading, use <b>Add</b> to tap in missed items and <b>Remove</b> to tap out mistakes. Tap <b>Zoom</b> to spread the result out and check it item by item.',ctrlTitle:'Counting Controls',ctrlDesc:'If the result looks off, move a slider to recount instantly',sens:'Sensitivity',sensHint:'Move right if pale seeds are missed; move left if background specks are counted.',minSize:'Minimum size',minHint:'Specks and dust smaller than this are ignored. Pepper-seed mode auto-calibrates seed size from the photo, so a leftover value here cannot break the count.',maxSize:'Maximum size',maxHint:'Blobs larger than this are treated as stuck together and split. Pepper-seed mode auto-calibrates the one-seed size from the photo.',numLabel:'Show numbers',numDesc:'Number each counted item',brightLabel:'Bright-object mode',brightDesc:'Turn on for bright items on a dark background',recount:'🔄 Recount',addBatch:'＋ Add to total',batchTitle:'Per-photo total list',batchDesc:'The same list as the running total on the first screen. Tap ✕ to remove one entry',batchEmpty:'No photos added yet. Confirm a count, then tap “Add to total” to stack them here.',totalLabel:'Running total',shareBtn:'📤 Share result',sendBtn:'📤 Send result',totalTitle:'Running total',addToTotal:'＋ Add to total',confirmBtn:'✓ Confirm',retakeBtn:'📸 Retake',nextCamBtn:'📸 Next photo',addedToTotal:'✓ Added to total',updateTotal:'＋ Update total with corrected count',undoLast:'↩ Undo last',clearTotal:'Clear total',clearConfirm:'Clear everything?',totalEmpty:'Count a photo, confirm the count, then tap “Add to total” — each photo stacks up here.',actualLabel:'Actual count (if you know it · optional)',actualPh:'e.g. 42',advTitle:'Advanced · Sample',moreTitle:'More · Help · Privacy',editTitle:'Fix marks · Review',copyBtn:'📋 Copy result',resetBtn:'Start over',sharePanelDesc:'If the share sheet does not open, copy the text below or send it by email / save the photo.',shareCopy:'📋 Copy',shareMail:'✉️ Email',shareSave:'🖼️ Save photo',tip1T:'🤍 Use a plain background',tip1D:'Seeds pop on dark cloth or a dark tray; diodes pop on white paper. More contrast means more accuracy.',tip2T:'✋ Spread without overlap',tip2D:'Shake gently into a single layer. Stuck pairs are estimated by area, but separated items count best.',tip4T:'📷 Use the main lens',tip4D:'If the camera opens on the wide-angle lens, the seeds shrink into the cloth texture. Tap Switch lens on the camera screen to pick the main lens. If a photo still comes out small, the app enlarges the seed area and counts again.',tip3T:'💡 Keep light even',tip3D:'Indirect window light is best. Flash shadows or shiny reflections can be mistaken for specks.',footerNote:'Photos are processed only on this device and never sent anywhere. · Stuck blobs are estimated by dividing by average size.',storeTitle:'Play Store Ready — Store Assets',storeDesc:'Graphics and screenshots for the Play Store listing. They show the real app UI and counting results.',guide1:'① Spread on a plain background',guide2:'② One layer, nothing touching',guide3:'③ Shoot with the main lens (wide-angle shrinks the seeds)',toolPick:'🎯 One kind only',reviewBtn:'⚠ Review',rvPrev:'← Prev',rvNext:'Next →',rvRemove:'Remove this mark',rvDone:'Done',bdAutoL:'Auto',bdAddedL:'Added by hand',bdRemovedL:'Removed by hand',bdSplitL:'Clump estimates',glareLabel:'Glare merge',glareDesc:'Merges bright reflections that split one shiny diode into two marks (auto-on in Diode mode)',calLabel:'Length calibration — sizes in mm',calBtn:'📏 Tap two points',calNone:'Not calibrated yet — put a card or coin in the photo, tap “Tap two points”, then tap both ends of it to get per-item sizes in mm.',batchNamePh:'Shot name (e.g. Dec peppers · tray 3)',csvBtn:'📄 Download CSV',cmpTitle:'How it compares',cmpDesc:'Researched 2026-12-04 · prices and terms can change',cmpUsWho:'This app',cmp1:'Industrial counter that counts with a <b>template</b> per item type. <b>$120/month per device</b> ($1,200/yr), templates cost extra. Numbered marks and tap-to-fix are core there too. <a href="https://countthings.com/en/mobile-apps/guides/0044" target="_blank" rel="noopener">Pricing</a>',cmp2:'AI auto-count with manual fixes. Free + IAP $3.99–$19.99. User reviews, though, are full of complaints about an unexpected <b>$9.99/week subscription</b> (not confirmed on an official pricing page). Reviewers also say big numbers hide the items — this app keeps numbers small. <a href="https://www.appbrain.com/app/count-this%E3%83%BBcounting-things-app/com.countthis.count.things.counting.template.counter" target="_blank" rel="noopener">AppBrain</a>',cmp3:'Seed-only AI counter. Free tier has a <b>daily quota</b>; Premium is $2.99/mo. No concrete accuracy figure is published. <a href="https://seedcounter.plolabs.com/" target="_blank" rel="noopener">seedcounter.plolabs.com</a>',cmp4:'Seed QA that reports average diameter and area when you shoot with a calibration plate; some features are subscription. This app borrows that idea — <b>card / coin length calibration</b> — for free. <a href="https://www.petiolepro.com/seed-qa/" target="_blank" rel="noopener">petiolepro.com</a>',cmp5:'<b>First 10 photos free · no account · no photo uploads.</b> Seed/diode tuning, glare merge, count-one-kind-only, clumps honestly flagged <b>≈</b>, a review queue and CSV export. Note: no dedicated diode-counting app was found in the stores, and no public accuracy benchmark for diode counting exists — so this app labels its estimates as estimates too.'}
   };
   function applyLang(){
     document.documentElement.lang = lang;
@@ -703,7 +756,10 @@ Best results: plain background, no overlap, even light.</div>
     scale: 1,
     markers: [],        // {x,y,r,area,auto:bool,split:bool,cr,cg,cb}
     history: [],
-    batches: [],        // {n, mode, time, name}
+    batches: [],        // running-total entries {id, n, modeKey, mode, time, name, approx}
+    addedEntryId: null, // id of the total entry added from the current photo, if any
+    photoSeq: 0,        // bumps on every new photo / discard
+    confirmedFor: null, // {n, approx, seq} — count the user confirmed for this photo
     lastLabel: null,    // component label map from the last auto count
     lastComps: null,    // all components (incl. uncounted) from the last count
     removedCount: 0,    // manual removals since the last auto count
@@ -716,6 +772,28 @@ Best results: plain background, no overlap, even light.</div>
     countApprox: false, // last count is unreliable (seeds too small): show ≈
     lastDiag: null      // {unit, dUnit, splitN, total} from the last count
   };
+
+  /* Running total survives a reload (localStorage); only “Clear total”
+     wipes it. Guarded: storage can be unavailable in some webviews. */
+  var TOTAL_KEY = "seedDiodeCounter.runningTotal.v1";
+  (function loadTotal(){
+    try{
+      var raw = window.localStorage && window.localStorage.getItem(TOTAL_KEY);
+      if(!raw) return;
+      var arr = JSON.parse(raw);
+      if(!Array.isArray(arr)) return;
+      state.batches = arr.filter(function(b){ return b && isFinite(b.n) && b.n > 0; })
+        .slice(0, 500)
+        .map(function(b, i){ return { id: b.id || ("saved-" + i), n: Math.round(b.n),
+          modeKey: b.modeKey || "", mode: b.mode || "", time: b.time || "",
+          name: b.name || "", approx: !!b.approx }; });
+    }catch(e){ /* keep the empty in-memory total */ }
+  })();
+  function saveTotal(){
+    try{
+      if(window.localStorage) window.localStorage.setItem(TOTAL_KEY, JSON.stringify(state.batches));
+    }catch(e){ /* total still works for this session */ }
+  }
 
   /* ---------- free trial: first 10 new photos free (this session) ---------- */
   var FREE_TOTAL = 10;
@@ -1078,6 +1156,9 @@ Best results: plain background, no overlap, even light.</div>
     work.getContext("2d").drawImage(state.img, 0, 0, work.width, work.height);
     state.work = work;
     state.cropTried = false; state.cropped = false; state.countApprox = false; state.lastDiag = null;
+    state.addedEntryId = null; // new photo: confirm → add flow starts over
+    state.photoSeq++; state.confirmedFor = null;
+    document.querySelectorAll(".photo-actions .btn").forEach(function(b){ b.classList.remove("next-pulse"); });
     state._diodeThrCap = 0; state._diodeDarkRetry = false; state._diodeLowContrast = false;
     canvas.width = work.width; canvas.height = work.height;
     canvas.style.display = "block"; dropZone.style.display = "none";
@@ -2339,6 +2420,7 @@ Best results: plain background, no overlap, even light.</div>
 
   function updateStats(areas){
     $("bigCount").textContent = (state.countApprox ? "≈" : "") + state.markers.length.toLocaleString();
+    updateAddBtn();
     if(state.countApprox){ $("confidence").textContent = lang==="en" ? "Low" : "낮음"; return; }
     if(areas && areas.length >= 4){
       var mean = areas.reduce(function(a,b){return a+b;},0)/areas.length;
@@ -2395,6 +2477,7 @@ Best results: plain background, no overlap, even light.</div>
       }
     }
     $("bigCount").textContent = (state.countApprox ? "≈" : "") + state.markers.length.toLocaleString();
+    updateAddBtn();
     updateBreakdown();
     updateCalInfo();
   }
@@ -2723,8 +2806,8 @@ Best results: plain background, no overlap, even light.</div>
         rows.push([i+1, Math.round(m.x), Math.round(m.y), a, d.toFixed(1), dmm, kind].join(","));
       });
     } else if(state.batches.length){
-      rows.push("batch,name,mode,count,time");
-      state.batches.forEach(function(b, i){ rows.push([i+1, '"' + (b.name||"").replace(/"/g,'""') + '"', b.mode, b.n, b.time].join(",")); });
+      rows.push("shot,name,mode,count,time");
+      state.batches.forEach(function(b, i){ rows.push([i+1, '"' + (b.name||"").replace(/"/g,'""') + '"', MODE_LABEL[b.modeKey] || b.mode || "", b.n, b.time].join(",")); });
       var total = state.batches.reduce(function(s,b){ return s+b.n; }, 0);
       rows.push(["", "", "TOTAL", total, ""].join(","));
     } else {
@@ -2759,35 +2842,222 @@ Best results: plain background, no overlap, even light.</div>
     box.textContent = msg; box.className = "status show " + (kind||"ok");
   }
 
-  /* ---------- batches ---------- */
+  /* ---------- running total across photos (촬영 합산) ----------
+     state.batches is the per-photo list behind the first-screen panel
+     and the advanced list — one shared list, persisted to localStorage.
+     The current photo can be added once; if its count is corrected
+     afterwards, the button offers to update that same entry instead
+     of adding a duplicate. A new photo re-enables adding. */
+  function totalSum(){ return state.batches.reduce(function(a,b){ return a + b.n; }, 0); }
+  function addedEntry(){
+    if(!state.addedEntryId) return null;
+    for(var i=0;i<state.batches.length;i++) if(state.batches[i].id === state.addedEntryId) return state.batches[i];
+    return null;
+  }
+  function entryLabel(b, i){
+    var head = lang==="en" ? ("#" + (i+1) + " ") : ((i+1) + "차 ");
+    return head + (b.approx ? "≈" : "") + b.n.toLocaleString();
+  }
+  /* Confirm-first flow: count shown → user confirms the count → only
+     then Retake / Add-to-total. Derived from state, so any count change
+     (recount, tap-fix, mode switch) drops back to the confirm step. */
+  function flowState(){
+    if(!state.markers.length) return "none";
+    var entry = addedEntry();
+    if(entry && entry.n === state.markers.length && !!entry.approx === !!state.countApprox) return "added";
+    var c = state.confirmedFor;
+    if(c && c.seq === state.photoSeq && c.n === state.markers.length && !!c.approx === !!state.countApprox) return "choice";
+    return "confirm";
+  }
+  function renderFlow(){
+    var bar = $("flowBar"); if(!bar) return;
+    var st = flowState(), n = state.markers.length;
+    var nTxt = (state.countApprox ? "≈" : "") + n.toLocaleString();
+    bar.classList.toggle("show", st !== "none");
+    $("confirmBtn").style.display  = st === "confirm" ? "" : "none";
+    $("retakeBtn").style.display   = st === "choice" ? "" : "none";
+    $("flowAddBtn").style.display  = st === "choice" ? "" : "none";
+    $("nextCamBtn").style.display  = st === "added" ? "" : "none";
+    $("nextPickBtn").style.display = st === "added" ? "" : "none";
+    if(st === "confirm"){
+      $("flowMsg").innerHTML = lang==="en"
+        ? "Does the count look right? <b>" + nTxt + "</b> in this photo — check the numbers, fix any mistakes, then tap Confirm."
+        : "개수가 맞나요? 지금 사진 <b>" + nTxt + "개</b> — 번호를 확인하고, 틀린 곳은 고친 뒤 [확인]을 눌러주세요.";
+    } else if(st === "choice"){
+      $("flowMsg").innerHTML = lang==="en"
+        ? "Confirmed: <b>" + nTxt + "</b>. Add it to the running total, or retake and discard this count."
+        : "확인됐어요: <b>" + nTxt + "개</b>. 누적 합계에 합산하거나, 다시 촬영해서 이번 개수를 버리세요.";
+    } else if(st === "added"){
+      $("flowMsg").innerHTML = lang==="en"
+        ? "✓ Added. Running total <b>" + totalSum().toLocaleString() + "</b> (" + state.batches.length + (state.batches.length === 1 ? " photo)" : " photos)") + " — take the next photo."
+        : "✓ 합산했어요. 누적 <b>" + totalSum().toLocaleString() + "개</b> (촬영 " + state.batches.length + "회) — 다음 사진을 찍어주세요.";
+    }
+  }
+  function updateAddBtn(){
+    var btn = $("addTotalBtn"); if(!btn) return;
+    var entry = addedEntry();
+    var span = btn.querySelector("span");
+    var st = flowState();
+    // adding is locked until the count is confirmed (choice state)
+    var key = "addToTotal", disabled = st !== "choice";
+    if(st === "added") key = "addedToTotal";
+    else if(st === "choice" && entry) key = "updateTotal"; // count corrected after adding
+    btn.disabled = disabled;
+    if(span) span.textContent = I18N[lang][key];
+    var adv = $("addBatchBtn"); if(adv) adv.disabled = disabled;
+    renderFlow();
+  }
   function renderBatches(){
+    // if the current photo's entry was removed (undo / ✕ / clear), it can be added again
+    if(state.addedEntryId && !addedEntry()) state.addedEntryId = null;
     var list = $("batchList"); list.innerHTML = "";
     $("batchEmpty").style.display = state.batches.length ? "none" : "block";
-    var total = 0;
+    var total = 0, anyApprox = false;
     state.batches.forEach(function(b, i){
-      total += b.n;
+      total += b.n; if(b.approx) anyApprox = true;
       var li = document.createElement("li");
       var nSpan = document.createElement("span"); nSpan.className = "n";
-      nSpan.textContent = b.n.toLocaleString() + (lang==="en" ? "" : "개");
+      nSpan.textContent = entryLabel(b, i) + (lang==="en" ? "" : "개");
       var tSpan = document.createElement("span"); tSpan.className = "t";
-      tSpan.textContent = (b.name ? b.name + " · " : "") + b.mode + " · " + b.time;
+      tSpan.textContent = (b.name ? b.name + " · " : "") + (MODE_LABEL[b.modeKey] || b.mode) + (b.time ? " · " + b.time : "");
       li.appendChild(nSpan); li.appendChild(tSpan);
-      var del = document.createElement("button"); del.type="button"; del.textContent="✕"; del.setAttribute("aria-label","묶음 삭제");
+      var del = document.createElement("button"); del.type="button"; del.textContent="✕";
+      del.setAttribute("aria-label", lang==="en" ? "Remove this entry" : "이 촬영 지우기");
       del.addEventListener("click", function(){ state.batches.splice(i,1); renderBatches(); });
       li.appendChild(del); list.appendChild(li);
     });
     $("totalNum").textContent = total.toLocaleString();
     $("grandTotal").textContent = lang==="en" ? total.toLocaleString() : total.toLocaleString() + "개";
+    // first-screen panel
+    $("totalBig").textContent = (anyApprox ? "≈" : "") + total.toLocaleString();
+    $("totalShots").textContent = lang==="en"
+      ? (state.batches.length + (state.batches.length === 1 ? " photo" : " photos"))
+      : ("촬영 " + state.batches.length + "회");
+    var eq = $("totalEq");
+    if(state.batches.length){
+      eq.classList.remove("empty");
+      eq.textContent = state.batches.map(entryLabel).join(" + ") +
+        (state.batches.length > 1 ? " = " + (anyApprox ? "≈" : "") + total.toLocaleString() : "");
+    } else {
+      eq.classList.add("empty");
+      eq.textContent = I18N[lang].totalEmpty;
+    }
+    $("undoTotalBtn").disabled = !state.batches.length;
+    var clearBtn = $("clearTotalBtn");
+    clearBtn.disabled = !state.batches.length;
+    if(!state.batches.length) resetClearBtn();
+    updateAddBtn();
+    saveTotal();
   }
-  $("addBatchBtn").addEventListener("click", function(){
-    if(!state.markers.length){ setStatus("먼저 사진에서 개수를 세주세요.", "warn"); return; }
+  function emphasiseNextPhoto(scroll){
+    var btns = document.querySelectorAll(".photo-actions .btn");
+    btns.forEach(function(b){ b.classList.remove("next-pulse"); void b.offsetWidth; b.classList.add("next-pulse"); });
+    setTimeout(function(){ btns.forEach(function(b){ b.classList.remove("next-pulse"); }); }, 2600);
+    if(scroll && btns.length) btns[0].scrollIntoView({ behavior:"smooth", block:"center" });
+  }
+  function addToTotal(source){
+    if(!state.markers.length){
+      setStatus(lang==="en" ? "Count a photo first, then add it to the total." : "먼저 사진에서 개수를 세주세요.", "warn");
+      return;
+    }
+    if(flowState() !== "choice"){
+      setStatus(lang==="en" ? "Confirm the count first — then you can add it to the total."
+                             : "먼저 개수를 확인해주세요. 확인한 뒤에 합산할 수 있어요.", "warn");
+      var bar = $("flowBar"); if(bar) bar.scrollIntoView({ behavior:"smooth", block:"center" });
+      return;
+    }
+    var entry = addedEntry();
+    var bname = $("batchName").value.trim();
+    if(entry){
+      if(entry.n === state.markers.length && !!entry.approx === !!state.countApprox){
+        setStatus(lang==="en" ? "This photo is already in the total. Take the next photo to add more."
+                               : "이 사진은 이미 합계에 더해졌어요. 다음 사진을 찍으면 다시 더할 수 있어요.", "warn");
+        return;
+      }
+      entry.n = state.markers.length; entry.approx = !!state.countApprox;
+      if(bname) entry.name = bname;
+      $("batchName").value = "";
+      renderBatches();
+      setStatus(lang==="en"
+        ? "Updated this photo to " + entry.n + ". Running total: " + totalSum().toLocaleString() + " (" + state.batches.length + (state.batches.length === 1 ? " photo)" : " photos)") + ". Take the next photo."
+        : "이 사진 개수를 " + entry.n + "개로 고쳐 합계에 반영했어요. 누적 " + totalSum().toLocaleString() + "개 (촬영 " + state.batches.length + "회) — 다음 사진을 찍어주세요.", "ok");
+      emphasiseNextPhoto(source !== "flow");
+      return;
+    }
     var now = new Date();
     var t = now.getHours().toString().padStart(2,"0") + ":" + now.getMinutes().toString().padStart(2,"0");
-    var bname = $("batchName").value.trim();
-    state.batches.push({ n: state.markers.length, mode: MODE_LABEL[state.mode], time: t, name: bname });
+    var b = { id: "t" + now.getTime() + "-" + state.batches.length, n: state.markers.length,
+              modeKey: state.mode, mode: MODE_LABEL[state.mode], time: t, name: bname,
+              approx: !!state.countApprox };
+    state.batches.push(b);
+    state.addedEntryId = b.id;
     $("batchName").value = "";
     renderBatches();
-    setStatus(state.markers.length + "개를 묶음에 더했어요. 전체 " + $("totalNum").textContent + "개예요.", "ok");
+    setStatus(lang==="en"
+      ? "Added " + b.n + " to the total. Running total: " + totalSum().toLocaleString() + " (" + state.batches.length + (state.batches.length === 1 ? " photo)" : " photos)") + ". Take the next photo."
+      : b.n + "개를 합산했어요. 누적 " + totalSum().toLocaleString() + "개 (촬영 " + state.batches.length + "회) — 다음 사진을 찍어주세요.", "ok");
+    emphasiseNextPhoto(source !== "flow");
+  }
+  $("addTotalBtn").addEventListener("click", function(){ addToTotal("panel"); });
+  $("addBatchBtn").addEventListener("click", function(){ addToTotal("advanced"); });
+  $("flowAddBtn").addEventListener("click", function(){ addToTotal("flow"); });
+  $("confirmBtn").addEventListener("click", function(){
+    if(!state.markers.length) return;
+    state.confirmedFor = { n: state.markers.length, approx: !!state.countApprox, seq: state.photoSeq };
+    updateAddBtn(); // → choice: Retake / Add to total
+  });
+  function discardCurrentPhoto(){
+    state.img = null; state.work = null; state.markers = []; state.history = [];
+    state.cropTried = false; state.cropped = false; state.countApprox = false; state.lastDiag = null;
+    state.removedCount = 0; state.pxPerMm = null; state.lastLabel = null; state.lastComps = null;
+    state.reviewActive = false; state.reviewList = []; calMode = false; calPts = [];
+    state.addedEntryId = null; state.confirmedFor = null; state.photoSeq++;
+    $("reviewBar").classList.remove("show"); $("breakdown").style.display = "none";
+    $("reviewBtn").style.display = "none"; $("zoomBtn").style.display = "none"; closeZoom();
+    canvas.style.display = "none"; dropZone.style.display = "flex";
+    stage.style.aspectRatio = "";
+    $("photoMeta").textContent = I18N[lang].noPhoto;
+    $("bigCount").textContent = "0"; $("confidence").textContent = "—";
+    $("statusBox").className = "status";
+    updateCalInfo(); updateAddBtn();
+  }
+  $("retakeBtn").addEventListener("click", function(){
+    discardCurrentPhoto(); // this count is thrown away, never added
+    openCamera();
+  });
+  $("nextCamBtn").addEventListener("click", openCamera);
+  $("nextPickBtn").addEventListener("click", function(){
+    if(isLocked()){ showLockedMsg(); return; }
+    $("fileInput").click();
+  });
+  $("undoTotalBtn").addEventListener("click", function(){
+    var removed = state.batches.pop();
+    if(!removed) return;
+    renderBatches(); // re-enables adding if the removed entry was this photo
+    setStatus(lang==="en"
+      ? "Removed the last entry (" + removed.n + "). Running total: " + totalSum().toLocaleString() + " (" + state.batches.length + (state.batches.length === 1 ? " photo)" : " photos)") + "."
+      : "마지막 항목 " + removed.n + "개를 취소했어요. 누적 " + totalSum().toLocaleString() + "개 (촬영 " + state.batches.length + "회)", "ok");
+  });
+  var clearArmTimer = null;
+  function resetClearBtn(){
+    var btn = $("clearTotalBtn"); if(!btn) return;
+    btn.classList.remove("confirm");
+    var span = btn.querySelector("span"); if(span) span.textContent = I18N[lang].clearTotal;
+    if(clearArmTimer){ clearTimeout(clearArmTimer); clearArmTimer = null; }
+  }
+  $("clearTotalBtn").addEventListener("click", function(){
+    var btn = $("clearTotalBtn");
+    if(!btn.classList.contains("confirm")){
+      // two-tap confirm: the total is persisted, so one stray tap must not wipe it
+      btn.classList.add("confirm");
+      btn.querySelector("span").textContent = I18N[lang].clearConfirm;
+      clearArmTimer = setTimeout(resetClearBtn, 3000);
+      return;
+    }
+    resetClearBtn();
+    state.batches = [];
+    renderBatches();
+    setStatus(lang==="en" ? "Running total cleared." : "누적 합계를 초기화했어요.", "ok");
   });
   function getResultText(){
     var total = state.batches.reduce(function(a,b){return a+b.n;},0);
@@ -2798,15 +3068,24 @@ Best results: plain background, no overlap, even light.</div>
     var stamp = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0") +
       " " + String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
     var lines = [lang==="en" ? "Seed & Diode Counter — Result" : "씨앗 · 다이오드 카운터 결과"];
-    lines.push((lang==="en" ? "Mode: " : "모드: ") + MODE_LABEL[state.mode]);
-    lines.push((lang==="en" ? "App count: " : "앱 개수: ") + (state.countApprox ? "≈" : "") + state.markers.length);
-    if(actual !== "") lines.push((lang==="en" ? "Actual count: " : "실제 개수: ") + actual);
-    if(splitN) lines.push((lang==="en" ? "Clump estimates: ≈" : "붙은 덩어리 추정: ≈") + splitN);
-    state.batches.forEach(function(b,i){ lines.push((i+1) + ". " + (b.name ? b.name + " · " : "") + b.mode + " — " + b.n + "개 (" + b.time + ")"); });
-    if(state.batches.length) lines.push((lang==="en" ? "Batch total: " : "묶음 합계: ") + total);
-    lines.push((lang==="en" ? "Settings: sensitivity " : "설정: 민감도 ") + sensRange.value +
-      (lang==="en" ? ", min size " : ", 최소 크기 ") + minRange.value +
-      (lang==="en" ? ", max size " : ", 최대 크기 ") + maxRange.value);
+    if(state.markers.length){
+      lines.push((lang==="en" ? "Mode: " : "모드: ") + MODE_LABEL[state.mode]);
+      lines.push((lang==="en" ? "App count: " : "앱 개수: ") + (state.countApprox ? "≈" : "") + state.markers.length);
+      if(actual !== "") lines.push((lang==="en" ? "Actual count: " : "실제 개수: ") + actual);
+      if(splitN) lines.push((lang==="en" ? "Clump estimates: ≈" : "붙은 덩어리 추정: ≈") + splitN);
+    }
+    if(state.batches.length){
+      var anyApprox = state.batches.some(function(b){ return b.approx; });
+      lines.push((lang==="en" ? "Per photo: " : "촬영별 개수: ") +
+        state.batches.map(function(b,i){ return entryLabel(b, i) + (b.name ? " (" + b.name + ")" : ""); }).join(" + "));
+      lines.push((lang==="en" ? "Running total: " : "누적 합계: ") + (anyApprox ? "≈" : "") + total +
+        (lang==="en" ? " (" + state.batches.length + (state.batches.length === 1 ? " photo)" : " photos)") : "개 (촬영 " + state.batches.length + "회)"));
+    }
+    if(state.markers.length){
+      lines.push((lang==="en" ? "Settings: sensitivity " : "설정: 민감도 ") + sensRange.value +
+        (lang==="en" ? ", min size " : ", 최소 크기 ") + minRange.value +
+        (lang==="en" ? ", max size " : ", 최대 크기 ") + maxRange.value);
+    }
     lines.push((lang==="en" ? "Date/time: " : "날짜/시간: ") + stamp);
     return lines.join("\n");
   }
@@ -2907,7 +3186,8 @@ Best results: plain background, no overlap, even light.</div>
   });
   $("resetAllBtn").addEventListener("click", function(){
     stopCamera();
-    state.img=null; state.work=null; state.markers=[]; state.batches=[]; state.history=[];
+    state.img=null; state.work=null; state.markers=[]; state.history=[];
+    state.addedEntryId=null; state.confirmedFor=null; state.photoSeq++; // running total kept — Clear total wipes it
     state.cropTried=false; state.cropped=false; state.countApprox=false; state.lastDiag=null;
     state.removedCount=0; state.pxPerMm=null; state.lastLabel=null; state.lastComps=null;
     state.reviewActive=false; state.reviewList=[]; calMode=false; calPts=[];
@@ -2915,7 +3195,7 @@ Best results: plain background, no overlap, even light.</div>
     updateCalInfo();
     canvas.style.display="none"; dropZone.style.display="flex";
     stage.style.aspectRatio = "";
-    $("photoMeta").textContent = "아직 사진이 없어요";
+    $("photoMeta").textContent = I18N[lang].noPhoto;
     $("bigCount").textContent = "0"; $("confidence").textContent = "—";
     $("statusBox").className = "status";
     $("sharePanel").classList.remove("show");
